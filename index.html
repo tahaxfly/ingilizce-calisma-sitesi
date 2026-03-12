@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>8. Sınıf İngilizce Çalışma Rehberi</title>
+    
+    <!-- Chosen Palette: Warm Neutrals (Stone) with Calm Teal Accents for focused learning -->
+    <!-- Application Structure Plan: Designed as an interactive "Learning Hub" SPA. The left sidebar provides easy navigation between four core cognitive tasks: Overview (Context), Concepts (Theory), Vocabulary (Memorization), and Practice (Testing). This non-linear structure allows students to focus on their weak areas immediately, rather than scrolling through a static document. The layout uses CSS Grid and Flexbox for responsive, distraction-free studying. -->
+    <!-- Visualization & Content Choices: 
+         1. Overview: Bar Chart -> Goal: Inform -> Shows the distribution of vocabulary across topics to help students allocate study time -> Library: Chart.js (NO SVG).
+         2. Key Concepts: Interactive Cards -> Goal: Organize -> Breaks down dense text into digestible, thematic chunks -> Library: Vanilla JS + Tailwind.
+         3. Vocabulary: Interactive Flip Cards -> Goal: Memorization/Engagement -> Forces active recall by hiding the definition until clicked -> Library: Vanilla JS + CSS 3D Transforms (NO SVG).
+         4. Practice: Reveal-Answer List -> Goal: Testing -> Allows students to guess the answer before seeing it, promoting active learning -> Library: Vanilla JS. 
+         - All icons use Unicode characters. NO SVG graphics used. NO Mermaid JS used. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #fafaf9; /* stone-50 */
+            color: #1c1917; /* stone-900 */
+        }
+        
+        /* Required Chart Container Styles */
+        .chart-container { 
+            position: relative; 
+            width: 100%; 
+            max-width: 600px; 
+            margin-left: auto; 
+            margin-right: auto; 
+            height: 300px; 
+            max-height: 400px; 
+        } 
+        @media (min-width: 768px) { 
+            .chart-container { height: 350px; } 
+        }
+
+        /* Flip Card CSS */
+        .flip-card {
+            background-color: transparent;
+            width: 100%;
+            height: 160px;
+            perspective: 1000px;
+            cursor: pointer;
+        }
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1);
+            transform-style: preserve-3d;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            border-radius: 0.75rem;
+        }
+        .flip-card.flipped .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+        .flip-card-front, .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 0.75rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        .flip-card-front {
+            background-color: #ffffff;
+            color: #0f766e; /* teal-700 */
+            border: 2px solid #e7e5e4; /* stone-200 */
+        }
+        .flip-card-back {
+            background-color: #0f766e; /* teal-700 */
+            color: white;
+            transform: rotateY(180deg);
+        }
+
+        /* Nav Item Active State */
+        .nav-active {
+            background-color: #f5f5f4; /* stone-100 */
+            color: #0f766e; /* teal-700 */
+            border-right: 4px solid #0f766e;
+            font-weight: 700;
+        }
+
+        /* Hide Scrollbar but keep functionality */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f5f5f4; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #d6d3d1; 
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a8a29e; 
+        }
+    </style>
+</head>
+<body class="flex flex-col md:flex-row h-screen overflow-hidden">
+
+    <!-- Mobile Header -->
+    <header class="md:hidden bg-white shadow-sm z-10 p-4 flex justify-between items-center">
+        <h1 class="text-xl font-bold text-stone-800">📖 LGS İngilizce</h1>
+        <button id="mobileMenuBtn" class="text-stone-600 text-2xl px-2">&#9776;</button>
+    </header>
+
+    <!-- Sidebar Navigation -->
+    <nav id="sidebar" class="bg-white w-full md:w-64 h-auto md:h-full flex-shrink-0 border-r border-stone-200 flex flex-col absolute md:relative z-20 transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out">
+        <div class="p-6 hidden md:block">
+            <h1 class="text-2xl font-extrabold text-stone-800 tracking-tight">İngilizce<br><span class="text-teal-600">Rehberi</span></h1>
+            <p class="text-sm text-stone-500 mt-2">8. Sınıf Sınav Hazırlık</p>
+        </div>
+        <div class="flex-1 overflow-y-auto py-4">
+            <ul class="space-y-1">
+                <li><button class="nav-btn nav-active w-full text-left px-6 py-3 text-stone-600 hover:bg-stone-50 transition-colors" data-target="overview">📊 Genel Bakış</button></li>
+                <li><button class="nav-btn w-full text-left px-6 py-3 text-stone-600 hover:bg-stone-50 transition-colors" data-target="concepts">🧠 Ana Kavramlar</button></li>
+                <li><button class="nav-btn w-full text-left px-6 py-3 text-stone-600 hover:bg-stone-50 transition-colors" data-target="vocabulary">🔤 Kelime Kartları</button></li>
+                <li><button class="nav-btn w-full text-left px-6 py-3 text-stone-600 hover:bg-stone-50 transition-colors" data-target="practice">❓ Pratik Sorular</button></li>
+            </ul>
+        </div>
+        <div class="p-6 border-t border-stone-100">
+            <div class="text-xs text-stone-400 text-center">İnteraktif Öğrenme Modülü</div>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 overflow-y-auto bg-stone-50 relative w-full">
+        
+        <!-- Section: Overview -->
+        <section id="overview" class="content-section p-6 md:p-10 max-w-5xl mx-auto block opacity-100 transition-opacity duration-500">
+            <div class="mb-8">
+                <h2 class="text-3xl font-bold text-stone-800 mb-2">Genel Bakış ve Özet</h2>
+                <p class="text-stone-600 leading-relaxed text-lg">
+                    Bu interaktif rehber, 8. sınıf İngilizce dersinin en kritik konularını kapsar. Amacımız, salt okuma yapmak yerine interaktif araçlarla <strong>aktif öğrenmeyi</strong> sağlamaktır. Aşağıdaki menüleri kullanarak konular arasında geçiş yapabilirsiniz.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+                <div class="bg-white p-6 rounded-xl border border-stone-200 shadow-sm">
+                    <div class="text-3xl mb-3">🤝</div>
+                    <h3 class="font-bold text-stone-800 mb-1">Kapsanan Üniteler</h3>
+                    <p class="text-sm text-stone-600">Friendship, Teen Life, Public Buildings, Environment ve daha fazlası.</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl border border-stone-200 shadow-sm">
+                    <div class="text-3xl mb-3">🎯</div>
+                    <h3 class="font-bold text-stone-800 mb-1">Odak Noktaları</h3>
+                    <p class="text-sm text-stone-600">Kişilik özellikleri, tercihler, davet/mazeret kalıpları ve çevresel kavramlar.</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl border border-stone-200 shadow-sm">
+                    <div class="text-3xl mb-3">🏆</div>
+                    <h3 class="font-bold text-stone-800 mb-1">Sınav Stratejisi</h3>
+                    <p class="text-sm text-stone-600">Kelime bilgisi ve kalıp ifadelerin (davet etme, reddetme) bilinmesi esastır.</p>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 md:p-8 rounded-xl shadow-sm border border-stone-200 mb-8">
+                <h3 class="text-xl font-bold text-stone-800 mb-4 text-center">Ünitelere Göre Kelime Dağılımı</h3>
+                <p class="text-center text-stone-500 text-sm mb-6">Aşağıdaki grafik, çalışma rehberimizdeki kelimelerin hangi konu başlıklarına ait olduğunu gösterir. Çalışma sürenizi bu yoğunluğa göre planlayabilirsiniz.</p>
+                
+                <!-- REQUIRED CHART CONTAINER -->
+                <div class="chart-container">
+                    <canvas id="vocabChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section: Key Concepts -->
+        <section id="concepts" class="content-section p-6 md:p-10 max-w-5xl mx-auto hidden opacity-0 transition-opacity duration-500">
+            <div class="mb-8">
+                <h2 class="text-3xl font-bold text-stone-800 mb-2">Ana Kavramlar</h2>
+                <p class="text-stone-600 leading-relaxed text-lg">
+                    Sınavda karşılaşacağın temel senaryoları ve bu senaryolarda kullanman gereken dil yapılarını aşağıda bulabilirsin. Detayları görmek için kartlara tıkla.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="concept-container">
+                <!-- Concept Cards will be generated by JS -->
+            </div>
+        </section>
+
+        <!-- Section: Vocabulary -->
+        <section id="vocabulary" class="content-section p-6 md:p-10 max-w-5xl mx-auto hidden opacity-0 transition-opacity duration-500">
+            <div class="mb-8">
+                <h2 class="text-3xl font-bold text-stone-800 mb-2">İnteraktif Kelime Kartları</h2>
+                <p class="text-stone-600 leading-relaxed text-lg">
+                    Kelimenin Türkçe anlamını ve okunuşunu görmek için <strong>kartın üzerine tıkla</strong>. Kendini test etmeden kartı çevirmemeye çalış!
+                </p>
+            </div>
+
+            <!-- Filters -->
+            <div class="flex flex-wrap gap-2 mb-8" id="vocab-filters">
+                <button class="filter-btn active bg-teal-600 text-white px-4 py-2 rounded-full text-sm font-semibold transition-colors shadow-sm" data-filter="all">Tümü</button>
+                <button class="filter-btn bg-white border border-stone-300 text-stone-600 hover:bg-stone-50 px-4 py-2 rounded-full text-sm font-semibold transition-colors" data-filter="Kişilik Özellikleri">Kişilik Özellikleri</button>
+                <button class="filter-btn bg-white border border-stone-300 text-stone-600 hover:bg-stone-50 px-4 py-2 rounded-full text-sm font-semibold transition-colors" data-filter="Tercihler ve Sıfatlar">Tercihler</button>
+                <button class="filter-btn bg-white border border-stone-300 text-stone-600 hover:bg-stone-50 px-4 py-2 rounded-full text-sm font-semibold transition-colors" data-filter="Kamu Binaları ve Yerler">Binalar</button>
+                <button class="filter-btn bg-white border border-stone-300 text-stone-600 hover:bg-stone-50 px-4 py-2 rounded-full text-sm font-semibold transition-colors" data-filter="Çevre ve Seçimler">Çevre/Seçim</button>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4" id="vocab-container">
+                <!-- Vocabulary Flip Cards will be generated by JS -->
+            </div>
+        </section>
+
+        <!-- Section: Practice -->
+        <section id="practice" class="content-section p-6 md:p-10 max-w-4xl mx-auto hidden opacity-0 transition-opacity duration-500">
+            <div class="mb-8 text-center">
+                <h2 class="text-3xl font-bold text-stone-800 mb-2">Kendini Test Et</h2>
+                <p class="text-stone-600 leading-relaxed text-lg">
+                    Sınavda çıkma ihtimali yüksek temel soru kalıpları. Önce kendin cevapla, sonra doğru cevabı görmek için sorunun üzerine tıkla.
+                </p>
+            </div>
+
+            <div class="space-y-4" id="quiz-container">
+                <!-- Practice Questions will be generated by JS -->
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // --- Data Models from Source Report ---
+
+        const conceptsData = [
+            {
+                icon: '🤝',
+                title: 'Friendship (Arkadaşlık)',
+                description: 'Gerçek bir arkadaşın sahip olması gereken (Honest, Generous) ve olmaması gereken (Selfish, Stubborn) özellikleri ayırt etme üzerine kuruludur.'
+            },
+            {
+                icon: '🎧',
+                title: 'Teen Life (Genç Yaşamı)',
+                description: 'Müzik türleri hakkındaki görüşlerimizi belirtme (Unbearable, Terrific) ve boş zaman aktivitelerini, tercihleri ifade etme konularını içerir.'
+            },
+            {
+                icon: '🗣️',
+                title: 'Making Invitations (Teklif Etme)',
+                description: 'Nazikçe birini davet etme ("Would you like to...?") ve bu davetlere mazeret bildirerek uygun cevaplar verme ("I\'d love to, but I can\'t").'
+            },
+            {
+                icon: '🏛️',
+                title: 'Public Buildings (Kamu Binaları)',
+                description: 'Hangi ihtiyaç için hangi binaya (Pharmacy, Municipality, Theatre, Art Gallery) gidileceğini ve oradaki işlevleri bilme.'
+            },
+            {
+                icon: '🌍',
+                title: 'Environment (Çevre)',
+                description: 'Dünyayı korumak için yapılması gereken (Save water, Public transportation) ve kaçınılması gereken (Harmful, Pollute) eylemler ve terimler.'
+            }
+        ];
+
+        const vocabularyData = [
+            // Kişilik Özellikleri
+            { term: 'Honest', pron: 'O-nıst', def: 'Dürüst; asla yalan söylemeyen.', category: 'Kişilik Özellikleri' },
+            { term: 'Stubborn', pron: 'Stab-born', def: 'İnatçı; fikrini asla değiştirmeyen.', category: 'Kişilik Özellikleri' },
+            { term: 'Generous', pron: 'Ce-ne-rus', def: 'Cömert; paylaşmayı seven.', category: 'Kişilik Özellikleri' },
+            { term: 'Selfish', pron: 'Sel-fiş', def: 'Bencil; sadece kendini düşünen.', category: 'Kişilik Özellikleri' },
+            { term: 'Punctual', pron: 'Pank-çu-ıl', def: 'Dakik; zamanında gelen.', category: 'Kişilik Özellikleri' },
+            { term: 'Clumsy', pron: 'Klam-zi', def: 'Sakar; eşyaları deviren/kıran.', category: 'Kişilik Özellikleri' },
+            { term: 'Stingy', pron: 'Stin-ci', def: 'Cimri; para harcamayı sevmeyen.', category: 'Kişilik Özellikleri' },
+            
+            // Tercihler ve Sıfatlar
+            { term: 'Unbearable', pron: 'An-ber-ı-bıl', def: 'Katlanılmaz, dayanılmaz (-)', category: 'Tercihler ve Sıfatlar' },
+            { term: 'Terrific', pron: 'Ter-rif-ik', def: 'Müthiş, harika (+)', category: 'Tercihler ve Sıfatlar' },
+            { term: 'Listen to', pron: 'Lis-ın tu', def: "Dinlemek (Mutlaka 'to' ile kullanılır).", category: 'Tercihler ve Sıfatlar' },
+            
+            // Kamu Binaları
+            { term: 'Theatre', pron: 'Ti-ye-tır', def: 'Tiyatro; oyun izlenen yer.', category: 'Kamu Binaları ve Yerler' },
+            { term: 'Pharmacy', pron: 'Far-ma-si', def: 'Eczane; ilaç alınan yer.', category: 'Kamu Binaları ve Yerler' },
+            { term: 'Municipality', pron: 'Mü-ni-si-pe-li-ti', def: 'Belediye binası.', category: 'Kamu Binaları ve Yerler' },
+            { term: 'Art Gallery', pron: 'Art Ge-lı-ri', def: 'Sanat galerisi; tablo sergilenen yer.', category: 'Kamu Binaları ve Yerler' },
+            
+            // Çevre ve Seçimler
+            { term: 'Environment', pron: 'En-vay-rın-mınt', def: 'Çevre.', category: 'Çevre ve Seçimler' },
+            { term: 'Global Warming', pron: 'Glo-bıl Vor-ming', def: 'Küresel ısınma.', category: 'Çevre ve Seçimler' },
+            { term: 'Public Transportation', pron: 'Pab-lik Trans-por-tey-şın', def: 'Toplu taşıma.', category: 'Çevre ve Seçimler' },
+            { term: 'Harmful', pron: 'Harm-ful', def: 'Zararlı.', category: 'Çevre ve Seçimler' },
+            { term: 'Candidate', pron: 'Ken-di-deyt', def: 'Aday (seçimlerde).', category: 'Çevre ve Seçimler' },
+            { term: 'Election', pron: 'İ-lek-şın', def: 'Seçim.', category: 'Çevre ve Seçimler' }
+        ];
+
+        const practiceQuestions = [
+            { q: "Birini bir yere davet ederken hangi kalıbı kullanırız?", a: '"Would you like to come/join us?"' },
+            { q: "Bir teklifi reddederken en kibar mazeret kalıbı nedir?", a: '"I\'d love to, but I can\'t. (Because I have to help my mom...)"' },
+            { q: "Hangi binaya ilaç almak için gideriz?", a: 'Pharmacy (Eczane)' },
+            { q: "Sürekli yalan söyleyen bir arkadaş için hangi sıfatı kullanırız?", a: 'Unreliable (Güvenilmez) veya "He/She is not honest."' },
+            { q: "Çevreyi korumak için özel araba yerine ne kullanmalıyız?", a: 'Public transportation (Toplu taşıma)' }
+        ];
+
+        // --- DOM Elements ---
+        const navBtns = document.querySelectorAll('.nav-btn');
+        const sections = document.querySelectorAll('.content-section');
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const sidebar = document.getElementById('sidebar');
+
+        // --- Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            renderConcepts();
+            renderVocabulary('all');
+            renderQuiz();
+            initChart();
+        });
+
+        // --- Navigation Logic ---
+        navBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const targetId = e.target.getAttribute('data-target');
+                
+                // Update active button styling
+                navBtns.forEach(b => b.classList.remove('nav-active', 'bg-stone-50'));
+                e.target.classList.add('nav-active', 'bg-stone-50');
+
+                // Switch section visibility
+                sections.forEach(sec => {
+                    if (sec.id === targetId) {
+                        sec.classList.remove('hidden');
+                        // Small timeout to allow display:block to apply before changing opacity for smooth transition
+                        setTimeout(() => sec.classList.remove('opacity-0'), 20);
+                    } else {
+                        sec.classList.add('opacity-0');
+                        setTimeout(() => sec.classList.add('hidden'), 500); // Wait for transition
+                    }
+                });
+
+                // Close mobile menu if open
+                if (window.innerWidth < 768) {
+                    sidebar.classList.add('-translate-x-full');
+                }
+            });
+        });
+
+        // Mobile Menu Toggle
+        mobileMenuBtn.addEventListener('click', () => {
+            sidebar.classList.toggle('-translate-x-full');
+        });
+
+        // --- Render Functions ---
+
+        function renderConcepts() {
+            const container = document.getElementById('concept-container');
+            let html = '';
+            conceptsData.forEach(concept => {
+                html += `
+                    <div class="bg-white p-6 rounded-xl border-l-4 border-teal-600 shadow-sm hover:shadow-md transition-shadow cursor-default">
+                        <div class="flex items-center gap-3 mb-3">
+                            <span class="text-2xl">${concept.icon}</span>
+                            <h3 class="text-xl font-bold text-stone-800">${concept.title}</h3>
+                        </div>
+                        <p class="text-stone-600 leading-relaxed">${concept.description}</p>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        function renderVocabulary(filterCategory) {
+            const container = document.getElementById('vocab-container');
+            let filteredData = vocabularyData;
+            
+            if (filterCategory !== 'all') {
+                filteredData = vocabularyData.filter(v => v.category === filterCategory);
+            }
+
+            let html = '';
+            filteredData.forEach(vocab => {
+                html += `
+                    <div class="flip-card" onclick="this.classList.toggle('flipped')">
+                        <div class="flip-card-inner">
+                            <div class="flip-card-front shadow-sm">
+                                <span class="text-xs uppercase tracking-widest text-stone-400 mb-2">${vocab.category.split(' ')[0]}</span>
+                                <h3 class="text-xl font-bold text-center break-words w-full">${vocab.term}</h3>
+                                <span class="text-sm text-stone-500 mt-2">Tıkla ve Öğren</span>
+                            </div>
+                            <div class="flip-card-back shadow-md">
+                                <h3 class="text-lg font-bold mb-1 break-words w-full">${vocab.pron}</h3>
+                                <p class="text-sm px-2 text-center text-teal-50">${vocab.def}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        function renderQuiz() {
+            const container = document.getElementById('quiz-container');
+            let html = '';
+            practiceQuestions.forEach((item, index) => {
+                html += `
+                    <div class="bg-white rounded-xl border border-stone-200 overflow-hidden shadow-sm">
+                        <button class="w-full text-left p-5 flex justify-between items-center bg-white hover:bg-stone-50 transition-colors focus:outline-none" onclick="toggleQuizAnswer('answer-${index}', 'icon-${index}')">
+                            <span class="font-bold text-stone-800 text-lg"><span class="text-teal-600 mr-2">Q${index + 1}:</span> ${item.q}</span>
+                            <span id="icon-${index}" class="text-2xl text-stone-400 transition-transform duration-300">&#43;</span>
+                        </button>
+                        <div id="answer-${index}" class="hidden px-5 py-4 bg-teal-50 border-t border-stone-100">
+                            <p class="text-teal-900 font-semibold"><span class="text-teal-700 mr-2">Cevap:</span> ${item.a}</p>
+                        </div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        // Global function for quiz toggle
+        window.toggleQuizAnswer = function(answerId, iconId) {
+            const answerDiv = document.getElementById(answerId);
+            const iconSpan = document.getElementById(iconId);
+            
+            if (answerDiv.classList.contains('hidden')) {
+                answerDiv.classList.remove('hidden');
+                iconSpan.innerHTML = '&#8722;'; // Minus sign
+                iconSpan.style.transform = 'rotate(180deg)';
+            } else {
+                answerDiv.classList.add('hidden');
+                iconSpan.innerHTML = '&#43;'; // Plus sign
+                iconSpan.style.transform = 'rotate(0deg)';
+            }
+        };
+
+        // --- Filter Logic ---
+        const filterBtns = document.querySelectorAll('.filter-btn');
+        filterBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                // Update active state styling
+                filterBtns.forEach(b => {
+                    b.classList.remove('bg-teal-600', 'text-white', 'active');
+                    b.classList.add('bg-white', 'text-stone-600');
+                });
+                e.target.classList.remove('bg-white', 'text-stone-600');
+                e.target.classList.add('bg-teal-600', 'text-white', 'active');
+
+                // Filter content
+                renderVocabulary(e.target.getAttribute('data-filter'));
+            });
+        });
+
+        // --- Chart.js Implementation ---
+        function initChart() {
+            const ctx = document.getElementById('vocabChart').getContext('2d');
+            
+            // Calculate distribution from data
+            const categories = {};
+            vocabularyData.forEach(item => {
+                categories[item.category] = (categories[item.category] || 0) + 1;
+            });
+
+            const labels = Object.keys(categories);
+            const data = Object.values(categories);
+
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Kelime Sayısı',
+                        data: data,
+                        backgroundColor: 'rgba(15, 118, 110, 0.7)', // teal-700 with opacity
+                        borderColor: 'rgba(15, 118, 110, 1)',
+                        borderWidth: 1,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false, // CRITICAL for chart-container constraint
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(28, 25, 23, 0.9)', // stone-900
+                            titleFont: { family: 'Nunito', size: 14 },
+                            bodyFont: { family: 'Nunito', size: 13 },
+                            padding: 10,
+                            displayColors: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1,
+                                color: '#78716c', // stone-500
+                                font: { family: 'Nunito' }
+                            },
+                            grid: {
+                                color: '#f5f5f4' // stone-100
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                color: '#57534e', // stone-600
+                                font: { family: 'Nunito', weight: 'bold' },
+                                callback: function(value) {
+                                    // Label wrapping logic (max ~15 chars)
+                                    let label = this.getLabelForValue(value);
+                                    if(label.length > 15) {
+                                        return label.substr(0, 15) + '...';
+                                    }
+                                    return label;
+                                }
+                            },
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
